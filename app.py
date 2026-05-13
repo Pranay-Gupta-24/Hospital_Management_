@@ -52,6 +52,26 @@ def init_db():
         doctor_id INTEGER,
         date TEXT,
         time TEXT,
+        problem TEXT,
+        status TEXT
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS wards (
+        id INTEGER PRIMARY KEY,
+        name TEXT,
+        type TEXT,
+        capacity INTEGER
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS beds (
+        id INTEGER PRIMARY KEY,
+        ward_id INTEGER,
+        bed_number TEXT,
+        patient_id INTEGER,
         status TEXT
     )
     """)
@@ -180,9 +200,21 @@ def doctor_dashboard():
     cur.execute("SELECT doctor_id FROM users WHERE username=?", (username,)) 
     doctor_id = cur.fetchone()[0]
     # appointments 
-    cur.execute(""" SELECT a.id, p.name, a.date, a.status 
-                FROM appointments a JOIN patients p ON a.patient_id = p.id WHERE a.doctor_id = ? 
-                """, (doctor_id,)) 
+    cur.execute("""
+SELECT 
+    a.id,
+    p.name,
+    p.age,
+    p.phone,
+    p.blood_group,
+    a.date,
+    a.problem,
+    a.status
+FROM appointments a
+JOIN patients p ON a.patient_id = p.id
+WHERE a.doctor_id = ?
+ORDER BY a.date DESC
+""", (doctor_id,))
     appts = cur.fetchall()
 
     # patients 
@@ -196,8 +228,8 @@ def doctor_dashboard():
                            patients=patients,
                            doctor=username)
 
-@app.route("/complete/<int:id>")
-def complete(id):
+@app.route("/mark_done/<int:id>", methods=["POST"])
+def mark_done(id):
     if session.get("role") != "doctor":
         return "Access Denied"
 
@@ -210,7 +242,6 @@ def complete(id):
     return redirect("/doctor_dashboard")
     
 
-    return redirect("/doctor_dashboard")
 
 @app.route("/doctors", methods=["GET","POST"])
 def doctors():
@@ -224,6 +255,10 @@ def doctors():
         name = request.form["name"]
         spec = request.form["spec"]
         fees = request.form["fees"]
+        phone = request.form["phone"]
+        email = request.form["email"]
+        experience = request.form["experience"]
+        qualification = request.form["qualification"]
         username = request.form["username"]
         password = request.form["password"]
 
@@ -232,8 +267,8 @@ def doctors():
         if cur.fetchone():
             return "Username already exists"
 
-        cur.execute("INSERT INTO doctors (name,specialization,fees) VALUES (?,?,?)",
-                    (name,spec,fees))
+        cur.execute("INSERT INTO doctors (name,specialization,fees,phone,email,experience,qualification) VALUES (?,?,?,?,?,?,?)",
+                    (name,spec,fees,phone,email,experience,qualification))
 
         doctor_id = cur.lastrowid
 
@@ -316,19 +351,35 @@ def patient_dashboard():
     cur.execute("SELECT patient_id FROM users WHERE username=?", (username,))
     patient_id = cur.fetchone()[0]
 
-    # appointments
+ # ALL appointments (for table)
     cur.execute("""
-    SELECT d.name, a.date, a.status
+    SELECT d.name, d.specialization, d.fees,d.experience, a.date, a.status
     FROM appointments a
     JOIN doctors d ON a.doctor_id = d.id
     WHERE a.patient_id = ?
+    ORDER BY a.date DESC
     """, (patient_id,))
-
     appts = cur.fetchall()
 
-    return render_template("patient_dashboard.html",
-                           appts=appts,
-                           user=username)
+
+# ONLY NEXT PENDING APPOINTMENT (for popup)
+    cur.execute("""
+    SELECT d.name, d.specialization, d.fees, a.date
+    FROM appointments a
+    JOIN doctors d ON a.doctor_id = d.id
+    WHERE a.patient_id = ? AND a.status = 'Pending'
+    ORDER BY a.date ASC
+    LIMIT 1
+    """, (patient_id,))
+
+    next_appt = cur.fetchone()
+
+    return render_template(
+    "patient_dashboard.html",
+    appts=appts,
+    next_appt=next_appt,
+    user=username
+)
 
 @app.route("/patients", methods=["GET","POST"])
 def patients():
@@ -426,12 +477,17 @@ def edit_doctor(id):
         name = request.form["name"]
         spec = request.form["spec"]
         fees = request.form["fees"]
+        phone = request.form["phone"]
+        email = request.form["email"]
+        experience = request.form["experience"]
+        qualification = request.form["qualification"]
 
         cur.execute("""
             UPDATE doctors
-            SET name=?, specialization=?, fees=?
+            SET name=?, specialization=?, fees=?,
+                phone=?, email=?, experience=?, qualification=?
             WHERE id=?
-        """, (name, spec, fees, id))
+        """, (name, spec, fees, phone, email, experience, qualification, id))
 
         conn.commit()
         return redirect("/doctors")
@@ -506,17 +562,18 @@ def appointments():
      doctor_id = request.form["doctor"]
      date = request.form["date"]
      time = request.form["time"]
+     problem = request.form["problem"]
      status = request.form["status"]
 
      cur.execute("""
-        INSERT INTO appointments (patient_id, doctor_id, date,time, status)
-        VALUES (?, ?,?, ?, ?)""", (patient_id, doctor_id, date,time, status))
-     status = request.form["status"]
+        INSERT INTO appointments (patient_id, doctor_id, date,time, problem,status)
+        VALUES (?, ?,?, ?, ,?,?)""", (patient_id, doctor_id, date,time, problem,status))
+     
 
      conn.commit()
 
     # JOIN (IMPORTANT) 
-    cur.execute(""" SELECT a.id, p.name, d.name, a.date, a.status 
+    cur.execute(""" SELECT a.id, p.name, d.name, a.date,a.time, a.status 
                 FROM appointments a 
                 JOIN patients p ON a.patient_id = p.id 
                 JOIN doctors d ON a.doctor_id = d.id 
@@ -535,6 +592,7 @@ def edit_appointment(id):
 
     if request.method == "POST":
         date = request.form["date"]
+        time = request.form["time"]
         status = request.form["status"]
 
         cur.execute("""
@@ -564,6 +622,149 @@ def delete_appointment(id):
 
     return redirect("/appointments")
 
+
+@app.route("/wards", methods=["GET", "POST"])
+def wards():
+
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    # ================= ADD WARD =================
+    if request.method == "POST":
+
+        name = request.form["name"]
+        wtype = request.form["type"]
+        capacity = int(request.form["capacity"])
+
+        # insert ward
+        cur.execute("""
+        INSERT INTO wards (
+            name,
+            type,
+            capacity
+        )
+        VALUES (?, ?, ?)
+        """, (name, wtype, capacity))
+
+        ward_id = cur.lastrowid
+
+        # auto create beds
+        for i in range(1, capacity + 1):
+
+            cur.execute("""
+            INSERT INTO beds (
+                ward_id,
+                bed_number,
+                status
+            )
+            VALUES (?, ?, ?)
+            """, (
+                ward_id,
+                f"Bed-{i}",
+                "Available"
+            ))
+
+        conn.commit()
+
+        return redirect("/wards")
+
+    # ================= FETCH WARDS =================
+    cur.execute("""
+    SELECT
+        w.id,
+        w.name,
+        w.type,
+        w.capacity,
+
+        COUNT(b.id) as total_beds,
+
+        COUNT(
+            CASE
+            WHEN b.status = 'Occupied'
+            THEN 1
+            END
+        ) as occupied
+
+    FROM wards w
+
+    LEFT JOIN beds b
+    ON w.id = b.ward_id
+
+    GROUP BY w.id
+    """)
+
+    wards = cur.fetchall()
+
+    # ================= FETCH BEDS =================
+    cur.execute("""
+    SELECT
+        b.id,
+        b.ward_id,
+        b.bed_number,
+        b.status,
+        p.name
+
+    FROM beds b
+
+    LEFT JOIN patients p
+    ON b.patient_id = p.id
+    """)
+
+    beds = cur.fetchall()
+
+    # ================= FETCH PATIENTS =================
+    cur.execute("""
+    SELECT id, name
+    FROM patients
+    """)
+
+    patients = cur.fetchall()
+
+    return render_template(
+        "wards.html",
+        wards=wards,
+        beds=beds,
+        patients=patients
+    )
+
+@app.route("/assign_bed/<int:bed_id>", methods=["POST"])
+def assign_bed(bed_id):
+
+    patient_id = request.form["patient"]
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    cur.execute("""
+    UPDATE beds
+    SET patient_id=?,
+        status='Occupied'
+    WHERE id=?
+    """, (patient_id, bed_id))
+
+    conn.commit()
+
+    return redirect("/wards")
+
+@app.route("/discharge_bed/<int:bed_id>")
+def discharge_bed(bed_id):
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    cur.execute("""
+    UPDATE beds
+    SET patient_id=NULL,
+        status='Available'
+    WHERE id=?
+    """, (bed_id,))
+
+    conn.commit()
+
+    return redirect("/wards")
 
 @app.route("/logout")
 def logout():

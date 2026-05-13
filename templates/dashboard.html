@@ -12,16 +12,42 @@
 
 <!-- NAVBAR -->
 <div class="navbar">
+
+    <!-- LEFT -->
     <div class="logo">MediCare HMS</div>
-    <div class="nav-links">
-        <a href="/dashboard">Dashboard</a>
-        <a href="/doctors">Doctors</a>
-        <a href="/patients">Patients</a>
-        <a href="/appointments">Appointments</a>
-        <a href="/logout">Logout</a>
+
+    <!-- RIGHT -->
+    <div class="nav-right">
+
+        <!-- DATE + TIME -->
+        <div class="datetime-box">
+            <div class="time">🕒 <span id="time"></span></div>
+            <div class="date">📅 <span id="date"></span></div>
+        </div>
+
+        <!-- USER -->
+        <div class="profile">
+            <div class="avatar">A</div>
+            <div class="user-text">
+                <span class="role">Admin</span>
+                <span class="name">{{ username }}</span>
+            </div>
+        </div>
+
+        <!-- NAV LINKS -->
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/doctors">Doctors</a>
+            <a href="/patients">Patients</a>
+            <a href="/appointments">Appointments</a>
+            <a href="/wards">Wards & Beds</a>
+            <a href="/logout">Logout</a>
+        </div>
+
     </div>
 </div>
 
+<!-- MAIN -->
 <div class="container">
 
 <h2>Admin Dashboard</h2>
@@ -31,38 +57,36 @@
 
     <div class="card stat">
         <div class="card-inner">
-            <div class="front">Total Patients</div>
-            <div class="back">{{patients}}</div>
+            <div class="front">🧑 Total Patients</div>
+            <div class="back">{{ patients }}</div>
         </div>
     </div>
 
     <div class="card stat">
         <div class="card-inner">
-            <div class="front">Total Doctors</div>
-            <div class="back">{{doctors}}</div>
+            <div class="front">👨‍⚕️ Total Doctors</div>
+            <div class="back">{{ doctors }}</div>
         </div>
     </div>
 
     <div class="card stat">
         <div class="card-inner">
-            <div class="front">Total Appointments</div>
-            <div class="back">{{appointments}}</div>
+            <div class="front">📅 Total Appointments</div>
+            <div class="back">{{ appointments }}</div>
         </div>
     </div>
 
 </div>
 
-
 <!-- WARDS -->
-<div class="cards">
+<h3 style="margin-top:30px;">Ward Distribution</h3>
 
+<div class="cards">
     <div class="card ward">Emergency</div>
     <div class="card ward">ICU</div>
     <div class="card ward">Normal Ward</div>
     <div class="card ward">Critical Ward</div>
-
 </div>
-
 
 <!-- CHARTS -->
 <div class="charts">
@@ -74,6 +98,7 @@
     <div class="chart-box">
         <canvas id="pieChart"></canvas>
     </div>
+
     <div class="chart-box">
         <canvas id="specChart"></canvas>
     </div>
@@ -82,103 +107,44 @@
 
 </div>
 
-
-<!-- SCRIPT -->
+<!-- JS -->
 <script>
-    // animated counter
-    function animateValue(id, start, end, duration) {
-        let range = end - start;
-        let stepTime = Math.abs(Math.floor(duration / range));
-        let current = start;
-        let increment = end > start ? 1 : -1;
+const patients = Number("{{ patients }}");
+const doctors = Number("{{ doctors }}");
+const appointments = Number("{{ appointments }}");
 
-        let timer = setInterval(function () {
-            current += increment;
-            document.getElementById(id).innerText = current;
-            if (current == end) {
-                clearInterval(timer);
-            }
-        }, stepTime);
-    }
-
-    animateValue("patientsCount", 0, patients, 800);
-    animateValue("doctorsCount", 0, doctors, 800);
-    animateValue("appointmentsCount", 0, appointments, 800);
-
-
-    // BAR CHART
-    new Chart(document.getElementById("barChart"), {
-        type: 'bar',
-        data: {
-            labels: ["Patients", "Doctors", "Appointments"],
-            datasets: [{
-                label: "Hospital Data",
-                data: [patients, doctors, appointments],
-            }]
-        }
-    });
-
-    // PIE CHART (WARDS)
-    new Chart(document.getElementById("pieChart"), {
-        type: 'pie',
-        data: {
-            labels: ["Emergency", "ICU", "Normal", "Critical"],
-            datasets: [{
-                data: [5, 3, 8, 2]   // you can make dynamic later
-            }]
-        }
-    });
-</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-    const patients = Number("{{ patients }}");
-    const doctors = Number("{{ doctors }}");
-    const appointments = Number("{{ appointments }}");
-
-    // BAR CHART
-    new Chart(document.getElementById("barChart"), {
-        type: 'bar',
-        data: {
-            labels: ["Patients", "Doctors", "Appointments"],
-            datasets: [{
-                label: "Hospital Stats",
-                data: [patients, doctors, appointments],
-               backgroundColor: ["#3498db", "#2ecc71", "#f39c12"]
-            }]
-        }
-    });
-
-    // PIE CHART
-    new Chart(document.getElementById("pieChart"), {
-        type: 'pie',
-        data: {
-            labels: ["Emergency", "ICU", "Normal", "Critical"],
-            datasets: [{
-                data: [5, 3, 8, 2],
-                backgroundColor: ["#e74c3c", "#9b59b6", "#3498db", "#f1c40f"]
-            }]
-        }
-
-    });
-
-
-    new Chart(document.getElementById("barChart"), {
+/* BAR */
+new Chart(document.getElementById("barChart"), {
     type: 'bar',
     data: {
         labels: ["Patients", "Doctors", "Appointments"],
         datasets: [{
             label: "Hospital Stats",
             data: [patients, doctors, appointments],
-            backgroundColor: ["#3498db", "#2ecc71", "#f39c12"]
+            backgroundColor: ["#4f46e5", "#10b981", "#f59e0b"]
+        }]
+    },
+    options: {
+        plugins: { legend: { display: false } }
+    }
+});
+
+/* PIE */
+new Chart(document.getElementById("pieChart"), {
+    type: 'pie',
+    data: {
+        labels: ["Emergency", "ICU", "Normal", "Critical"],
+        datasets: [{
+            data: [5, 3, 8, 2],
+            backgroundColor: ["#ef4444", "#6366f1", "#3b82f6", "#f59e0b"]
         }]
     }
 });
 
-// NEW: DOCTOR SPECIALIZATION CHART
+/* SPECIALIZATION */
+const specLabels = JSON.parse('{{ spec_labels | tojson | safe }}');
+const specValues = JSON.parse('{{ spec_values | tojson | safe }}');
 
-const specLabels = JSON.parse('{{ spec_labels|tojson|safe }}');
-const specValues = JSON.parse('{{ spec_values|tojson|safe }}');
 new Chart(document.getElementById("specChart"), {
     type: 'bar',
     data: {
@@ -186,10 +152,34 @@ new Chart(document.getElementById("specChart"), {
         datasets: [{
             label: "Doctors by Specialization",
             data: specValues,
-            backgroundColor: "#1abc9c"
+            backgroundColor: "#14b8a6"
         }]
     }
 });
+
+/* DATE TIME */
+function updateDateTime() {
+    const now = new Date();
+
+    const time = now.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    const date = now.toLocaleDateString('en-IN', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+    });
+
+    document.getElementById("time").innerText = time;
+    document.getElementById("date").innerText = date;
+}
+
+setInterval(updateDateTime, 1000);
+updateDateTime();
 </script>
+
 </body>
 </html>

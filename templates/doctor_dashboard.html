@@ -1,37 +1,89 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <title>Doctor Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='doctor_dashboard.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='dashboard.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='doctor_dashboard.css') }}">
 </head>
+
 <body>
 
-<div class="navbar">
-    <div class="logo">Doctor Panel</div>
-    <div class="nav-links">
-        <a href="/doctor_dashboard">Dashboard</a>
-        <a href="/doctor_profile">Edit Profile</a>
-        <a href="/logout">Logout</a>
+    <!-- NAVBAR -->
+    <div class="navbar">
+
+    <div class="nav-left">
+        <div class="logo-box">M</div>
+        <div class="logo-text">MediCare HMS</div>
     </div>
+
+    <div class="nav-right">
+
+        <div class="user-profile">
+            <div class="avatar">
+                {{ session['username'][0] | upper }}
+            </div>
+
+            <div class="user-details">
+                <div class="role">Doctor</div>
+                <div class="name">{{ session['username'] }}</div>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <a href="/doctor_dashboard" class="active">Dashboard</a>
+            <a href="/doctor_profile">Edit Profile</a>
+            <a href="/logout" class="logout">Logout</a>
+        </div>
+
+    </div>
+
 </div>
 
-<div class="container">
+    <div class="container">
 
-<h2>Welcome Dr. {{doctor}}</h2>
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+    <h2>Doctor Dashboard</h2>
+</div>
 
-<!-- PATIENTS -->
-<div class="card">
+<div class="card welcome-card">
+    <h3>
+    Welcome Dr. {{ doctor.replace('dr_', '').replace('_', ' ') | title }} 👋
+</h3>
+    <p>Manage your patients and appointments here.</p>
+</div>
+
+
+        <!-- PATIENTS CARD -->
+        <div class="card">
     <h3>My Patients</h3>
-    <ul>
-        {% for p in patients %}
-        <li>{{p[0]}}</li>
-        {% endfor %}
-    </ul>
+
+    <div class="patient-grid">
+    {% for p in patients %}
+    <div class="patient-card">
+
+        <div class="patient-avatar">
+            {{ p[0][0] | upper }}
+        </div>
+
+        <div class="patient-info">
+            <div class="patient-name">{{ p[0] }}</div>
+            <div class="patient-sub">Patient</div>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
 </div>
 
-<!-- APPOINTMENTS -->
-<div class="card">
+
+        <!-- APPOINTMENTS CARD -->
+        <div class="table-card">
     <h3>My Appointments</h3>
 
     <table>
@@ -44,24 +96,121 @@
 
         {% for a in appts %}
         <tr>
-            <td>{{a[1]}}</td>
-            <td>{{a[2]}}</td>
-            <td>{{a[3]}}</td>
+
+            <!-- PATIENT CELL (CLICKABLE) -->
             <td>
-<<<<<<< HEAD
-                <form action="/mark_done/{{a[0]}}" method="POST" style="display:inline;">
-    <button type="submit" class="done-btn">Mark Done</button>
-</form>
-=======
-                <a href="/complete/{{a[0]}}">Mark Done</a>
->>>>>>> ae7fba269ac85cf07a8f2915ea5d591fc85af7e6
+    <div class="doctor-cell"
+         onclick="openPatientModal(
+            '{{a[1]}}',
+            '{{a[2]}}',
+            '{{a[3]}}',
+            '{{a[4]}}',
+            '{{a[5]}}',
+            '{{a[6]}}',
+            '{{a[7]}}'
+         )">
+
+        <div class="doc-avatar-small">
+            {{a[1][0]}}
+        </div>
+
+        <div class="doc-info">
+            <div class="doc-name">{{a[1]}}</div>
+            <div class="doc-spec">Age: {{a[2]}}</div>
+        </div>
+
+    </div>
+</td>
+
+            <!-- DATE -->
+            <td>{{a[5]}}</td>
+
+            <!-- STATUS -->
+            <td>
+                {% if a[7] == "Pending" %}
+                    <span class="status pending">Pending</span>
+                {% elif a[7] == "Approved" %}
+                    <span class="status approved">Approved</span>
+                {% elif a[7] == "Cancelled" %}
+                    <span class="status cancelled">Cancelled</span>
+                {% else %}
+                    <span class="status done">Completed</span>
+                {% endif %}
             </td>
+
+            <!-- ACTION -->
+            <td>
+                {% if a[7] != "Completed" %}
+                <form action="/mark_done/{{a[0]}}" method="POST">
+                    <button class="done-btn">Mark Done</button>
+                </form>
+                {% else %}
+                    <span style="color: gray;">Done</span>
+                {% endif %}
+            </td>
+
         </tr>
         {% endfor %}
     </table>
 </div>
 
+    </div>
+
+
+    <!-- PATIENT PROFILE MODAL -->
+<!-- PATIENT MODAL -->
+<div id="patientModal" class="modal">
+    <div class="modal-content">
+
+        <span class="close" onclick="closePatientModal()">&times;</span>
+
+        <div class="doctor-profile">
+
+            <div class="doc-avatar" id="patientAvatar"></div>
+
+            <h3 id="patientName"></h3>
+            <p class="doc-spec" id="patientAge"></p>
+
+            <div class="doc-info">
+                <p><strong>Phone:</strong> <span id="patientPhone"></span></p>
+                <p><strong>Blood Group:</strong> <span id="patientBlood"></span></p>
+                <p><strong>Appointment Date:</strong> <span id="patientDate"></span></p>
+                <p><strong>Problem:</strong></p>
+<p id="patientProblem" style="margin-top:5px;"></p>
+                <p><strong>Status:</strong> <span id="patientStatus"></span></p>
+            </div>
+
+        </div>
+
+    </div>
 </div>
 
+<script>
+function openPatientModal(name, age, phone, blood, date, problem,status) {
+
+    document.getElementById("patientName").innerText = name;
+    document.getElementById("patientAge").innerText = "Age: " + age;
+    document.getElementById("patientPhone").innerText = phone;
+    document.getElementById("patientBlood").innerText = blood;
+    document.getElementById("patientDate").innerText = date;
+    document.getElementById("patientProblem").innerText = problem;
+    document.getElementById("patientStatus").innerText = status;
+
+    document.getElementById("patientAvatar").innerText = name.charAt(0);
+
+    document.getElementById("patientModal").style.display = "block";
+}
+
+function closePatientModal() {
+    document.getElementById("patientModal").style.display = "none";
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById("patientModal");
+    if (event.target == modal) {
+        modal.style.display = "none";
+    }
+}
+</script>
 </body>
 </html>

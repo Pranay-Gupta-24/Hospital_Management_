@@ -13,6 +13,7 @@
         <a href="/doctors">Doctors</a>
         <a href="/patients">Patients</a>
         <a href="/appointments">Appointments</a>
+        <a href="/wards">Wards & Beds</a>
         <a href="/logout">Logout</a>
     </div>
 </div>
@@ -22,40 +23,36 @@
 <h2>Appointments</h2>
 
 <!-- FORM -->
-<div class="card">
-    <form method="post" class="form">
+<div class="form-card">
+    <form method="post" class="form-grid">
 
         <select name="patient" required>
-            <option value="">Select Patient</option>
+            <option>Select Patient</option>
             {% for p in patients %}
             <option value="{{p[0]}}">{{p[1]}}</option>
             {% endfor %}
         </select>
 
         <select name="doctor" required>
-            <option value="">Select Doctor</option>
+            <option>Select Doctor</option>
             {% for d in doctors %}
             <option value="{{d[0]}}">{{d[1]}} (₹{{d[2]}})</option>
             {% endfor %}
         </select>
 
-        <input type="date" name="date" required>
-<<<<<<< HEAD
-        <input type="time" name="time" required>
+        <input type="date" name="date">
+        <input type="time" name="time">
+        <textarea name="problem" placeholder="Enter patient problem..." required></textarea>
 
         <select name="status">
             <option>Pending</option>
             <option>Approved</option>
             <option>Cancelled</option>
-=======
-
-        <select name="status">
-            <option>Pending</option>
->>>>>>> ae7fba269ac85cf07a8f2915ea5d591fc85af7e6
             <option>Completed</option>
         </select>
 
-        <button>Book Appointment</button>
+        <button class="primary-btn">Book Appointment</button>
+
     </form>
 </div>
 
@@ -68,10 +65,7 @@
             <th>Patient</th>
             <th>Doctor</th>
             <th>Date</th>
-<<<<<<< HEAD
             <th>Time</th>
-=======
->>>>>>> ae7fba269ac85cf07a8f2915ea5d591fc85af7e6
             <th>Status</th>
             <th>Actions</th>
         </tr>
@@ -81,7 +75,6 @@
             <td>{{a[1]}}</td>
             <td>{{a[2]}}</td>
             <td>{{a[3]}}</td>
-<<<<<<< HEAD
             <td>{{a[4]}}</td>
             <td>
     {% if a[5] == "Pending" %}
@@ -94,16 +87,7 @@
         <span class="status done">Completed</span>
     {% endif %}
 </td>
-=======
-            <td>
-                {% if a[4] == "Completed" %}
-                    <span class="status done">Completed</span>
-                {% else %}
-                    <span class="status pending">Pending</span>
-                {% endif %}
-            </td>
->>>>>>> ae7fba269ac85cf07a8f2915ea5d591fc85af7e6
-            <td>
+            <td class="action-buttons">
     <a href="/edit_appointment/{{ a[0] }}" class="btn edit">Edit</a>
     <a href="/delete_appointment/{{ a[0] }}" class="btn delete"
        onclick="return confirm('Delete this appointment?')">Delete</a>

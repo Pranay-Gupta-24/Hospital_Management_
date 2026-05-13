@@ -14,6 +14,7 @@
         <a href="/doctors">Doctors</a>
         <a href="/patients">Patients</a>
         <a href="/appointments">Appointments</a>
+        <a href="/wards">Wards & Beds</a>
         <a href="/logout">Logout</a>
     </div>
 </div>
@@ -24,7 +25,7 @@
 
     <!-- FORM -->
    <div class="form-card">
-    <form method="POST" class="patient-form">
+    <form method="POST" class="form-grid">
 
         <input type="text" name="name" placeholder="Patient Name" required>
         <input type="number" name="age" placeholder="Age" required>
@@ -37,18 +38,18 @@
 
         <input type="text" name="address" placeholder="Address">
         <input type="text" name="phone" placeholder="Phone Number">
-        <input type="text" name="blood" placeholder="Blood Group">
 
+        <input type="text" name="blood" placeholder="Blood Group">
         <input type="text" name="username" placeholder="Username">
         <input type="password" name="password" placeholder="Password">
 
-        <button type="submit" class="add-btn">Add Patient</button>
+        <button type="submit" class="primary-btn">Add Patient</button>
 
     </form>
 </div>
 
-    <!-- TABLE -->
-    <div class="card">
+<!-- TABLE -->
+<div class="table-card">
         <h3>Patient List</h3>
 
         <table>
